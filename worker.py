@@ -10,6 +10,7 @@ import modal
 
 app = modal.App("town-blender-render")
 results = modal.Volume.from_name("town-render-results", create_if_missing=True)
+vfx = modal.Volume.from_name("town-vfx", create_if_missing=True)   # CC0 VDB explosions/fire + gun models (Actions vfx-assets)
 image = (modal.Image.debian_slim(python_version="3.13")
          .apt_install("ffmpeg", "fontconfig", "libgl1", "libegl1", "libxrender1", "libxi6", "libxkbcommon0", "libsm6", "libgomp1")
          .pip_install("bpy==5.3.0","pillow","numpy","scipy","soundfile","lz4","zstandard"))
@@ -47,7 +48,7 @@ def smoke(out):
 
 @app.function(image=image, gpu="L4", cpu=4, memory=16384,
               timeout=5*3600, retries=0, single_use_containers=True,
-              volumes={"/results":results})
+              volumes={"/results":results, "/vfx":vfx})
 def render(run_id, mode):
     out = Path("/results") / run_id
     out.mkdir(parents=True, exist_ok=True)
