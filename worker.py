@@ -78,6 +78,8 @@ def render(run_id, mode):
                 for p in work.iterdir():
                     if p.name in ("scan","stills") and p.is_dir():
                         shutil.copytree(p,out/p.name,dirs_exist_ok=True)
+                    elif p.name == "fr" and p.is_dir() and any(p.iterdir()):   # split finals: frames go back for the merge post
+                        subprocess.run(["tar","-cf",str(out/"frames.tar"),"-C",str(p),"."],check=False)
                     elif p.is_file():
                         shutil.copy2(p,out/p.name)
     except Exception as exc:
