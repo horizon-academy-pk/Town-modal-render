@@ -46,7 +46,7 @@ def smoke(out):
     return {"state":"done","device":devices[0].name,"backend":backend,"blender":bpy.app.version_string}
 
 
-@app.function(image=image, gpu="L4", cpu=4, memory=16384,
+@app.function(image=image, gpu=os.environ.get("TOWN_GPU", "L4"), cpu=4, memory=16384,
               timeout=5*3600, retries=0, single_use_containers=True,
               volumes={"/results":results, "/vfx":vfx})
 def render(run_id, mode):
