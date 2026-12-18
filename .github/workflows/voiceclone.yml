@@ -2,7 +2,7 @@ name: VoiceStudio voice clone
 on:
   workflow_dispatch:
   push:
-    paths: ["voiceclone/**", ".github/workflows/voiceclone.yml"]
+    paths: [".github/workflows/voiceclone.yml", "voiceclone/script.txt", "voiceclone/ref.wav"]
 jobs:
   clone:
     runs-on: ubuntu-latest
@@ -52,7 +52,7 @@ jobs:
             -d @body.json -o raw.mp3 \
             "http://127.0.0.1:3900/elevenlabs/v1/text-to-speech/$VID?output_format=mp3_44100_128"
           # slower pace (pitch kept) + clean + loudness
-          ffmpeg -v error -y -i raw.mp3 -af "atempo=${SPEED:-0.88},highpass=f=70,afftdn=nr=10:nf=-45,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
+          ffmpeg -v error -y -i raw.mp3 -af "atempo=${SPEED:-0.88},highpass=f=90,lowpass=f=12000,afftdn=nr=24:nf=-38:tn=1,afftdn=nr=12:nf=-45,agate=threshold=0.03:ratio=6:range=0.05:attack=3:release=120,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
           ls -la cloned_voice.mp3
       - if: always()
         run: docker stop omnivoice || true; sudo chmod -R 777 vsdata || true
