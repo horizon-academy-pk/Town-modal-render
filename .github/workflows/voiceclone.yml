@@ -9,6 +9,12 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Clean reference (remove background music/noise with Demucs)
+        run: |
+          pip install -q demucs soundfile
+          python3 -m demucs --two-stems=vocals -n htdemucs -o sep voiceclone/ref.wav
+          ffmpeg -v error -y -i sep/htdemucs/ref/vocals.wav -af "highpass=f=70,afftdn=nr=12:nf=-40" -ac 1 -ar 24000 ref_clean.wav
+          ls -la ref_clean.wav
       - name: Restore model cache
         uses: actions/cache@v4
         with:
@@ -35,15 +41,17 @@ jobs:
       - name: Clone voice
         run: |
           curl -sf -H "Authorization: Bearer $KEY" \
-            -F name=narrator -F files=@voiceclone/ref.wav -F 'labels={"language":"en"}' \
+            -F name=narrator -F files=@ref_clean.wav -F 'labels={"language":"en"}' \
             http://127.0.0.1:3900/elevenlabs/v1/voices/add | tee add.json
           echo "VID=$(python3 -c 'import json;print(json.load(open("add.json"))["voice_id"])')" >> $GITHUB_ENV
       - name: Generate speech
         run: |
           python3 -c 'import json;print(json.dumps({"text":open("voiceclone/script.txt").read().strip(),"model_id":"voxcpm2"}))' > body.json
           curl -s --fail-with-body --max-time 5400 -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-            -d @body.json -o cloned_voice.mp3 \
+            -d @body.json -o raw.mp3 \
             "http://127.0.0.1:3900/elevenlabs/v1/text-to-speech/$VID?output_format=mp3_44100_128"
+          # slower pace (pitch kept) + clean + loudness
+          ffmpeg -v error -y -i raw.mp3 -af "atempo=${SPEED:-0.88},highpass=f=70,afftdn=nr=10:nf=-45,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
           ls -la cloned_voice.mp3
       - if: always()
         run: docker stop omnivoice || true; sudo chmod -R 777 vsdata || true
@@ -52,4 +60,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: cloned_voice
-          path: cloned_voice.mp3
+          path: |
+            cloned_voice.mp3
+            ref_clean.wav
