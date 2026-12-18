@@ -1,0 +1,51 @@
+name: VoiceStudio voice clone
+on:
+  workflow_dispatch:
+  push:
+    paths: ["voiceclone/**", ".github/workflows/voiceclone.yml"]
+jobs:
+  clone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore model cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/vsdata
+          key: voicestudio-models-v1
+      - name: Start VoiceStudio (CPU)
+        run: |
+          echo "KEY=$(openssl rand -hex 32)" >> $GITHUB_ENV
+          mkdir -p vsdata && sudo chmod -R 777 vsdata
+          docker pull ghcr.io/debpalash/voicestudio:stable
+      - run: |
+          docker run -d --name omnivoice -p 127.0.0.1:3900:3900 \
+            -e OMNIVOICE_API_KEY=$KEY -e OMNIVOICE_DATA_DIR=/app/omnivoice_data -v $PWD/vsdata:/app/omnivoice_data \
+            ghcr.io/debpalash/voicestudio:stable
+          for i in $(seq 1 180); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3900/health || true)
+            [ "$code" = "200" ] && echo ready && break; sleep 10
+          done
+          curl -s http://127.0.0.1:3900/health; echo
+      - name: Clone voice
+        run: |
+          curl -sf -H "Authorization: Bearer $KEY" \
+            -F name=narrator -F files=@voiceclone/ref.wav -F 'labels={"language":"en"}' \
+            http://127.0.0.1:3900/elevenlabs/v1/voices/add | tee add.json
+          echo "VID=$(python3 -c 'import json;print(json.load(open("add.json"))["voice_id"])')" >> $GITHUB_ENV
+      - name: Generate speech
+        run: |
+          python3 -c 'import json;print(json.dumps({"text":open("voiceclone/script.txt").read().strip()}))' > body.json
+          curl -sf --max-time 5400 -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -d @body.json -o cloned_voice.mp3 \
+            "http://127.0.0.1:3900/elevenlabs/v1/text-to-speech/$VID?output_format=mp3_44100_128"
+          ls -la cloned_voice.mp3
+      - if: always()
+        run: docker stop omnivoice || true; sudo chmod -R 777 vsdata || true
+      - if: always()
+        run: docker logs omnivoice 2>&1 | tail -80
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloned_voice
+          path: cloned_voice.mp3
