@@ -14,7 +14,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q demucs soundfile
           python3 -m demucs --two-stems=vocals -n htdemucs -o sep voiceclone/ref.wav
-          ffmpeg -v error -y -i sep/htdemucs/ref/vocals.wav -af "highpass=f=70,afftdn=nr=12:nf=-40" -ac 1 -ar 24000 ref_clean.wav
+          ffmpeg -v error -y -i sep/htdemucs/ref/vocals.wav -af "highpass=f=60" -ac 1 -ar 24000 ref_clean.wav
           ls -la ref_clean.wav
       - name: Restore model cache
         uses: actions/cache@v4
@@ -51,7 +51,7 @@ jobs:
           CHAPTER_GAP: "0.7"
         run: |
           python3 voiceclone/render_lines.py
-          ffmpeg -v error -y -i raw.wav -af "atempo=${SPEED:-0.93},highpass=f=90,lowpass=f=12000,afftdn=nr=24:nf=-38:tn=1,afftdn=nr=12:nf=-45,agate=threshold=0.03:ratio=6:range=0.05:attack=3:release=120,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
+          ffmpeg -v error -y -i raw.wav -af "highpass=f=70,afftdn=nr=6:nf=-50,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
           ffprobe -v error -show_entries format=duration -of csv=p=0 cloned_voice.mp3
       - if: always()
         run: docker stop omnivoice || true; sudo chmod -R 777 vsdata || true
@@ -62,4 +62,5 @@ jobs:
           name: cloned_voice
           path: |
             cloned_voice.mp3
+            raw.wav
             ref_clean.wav
