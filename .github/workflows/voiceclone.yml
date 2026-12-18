@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Clean reference (remove background music/noise with Demucs)
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q demucs soundfile
           python3 -m demucs --two-stems=vocals -n htdemucs -o sep voiceclone/ref.wav
           ffmpeg -v error -y -i sep/htdemucs/ref/vocals.wav -af "highpass=f=70,afftdn=nr=12:nf=-40" -ac 1 -ar 24000 ref_clean.wav
