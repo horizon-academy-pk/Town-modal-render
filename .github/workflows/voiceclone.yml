@@ -13,7 +13,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/vsdata
-          key: voicestudio-models-v1
+          key: voicestudio-voxcpm2-v1
       - name: Start VoiceStudio (CPU)
         run: |
           echo "KEY=$(openssl rand -hex 32)" >> $GITHUB_ENV
@@ -28,6 +28,10 @@ jobs:
             [ "$code" = "200" ] && echo ready && break; sleep 10
           done
           curl -s http://127.0.0.1:3900/health; echo
+      - name: Install VoxCPM2 engine (Apache-2.0, commercial OK)
+        run: |
+          docker cp voiceclone/install_engine.py omnivoice:/tmp/install_engine.py
+          docker exec omnivoice python3 /tmp/install_engine.py voxcpm2
       - name: Clone voice
         run: |
           curl -sf -H "Authorization: Bearer $KEY" \
@@ -36,8 +40,8 @@ jobs:
           echo "VID=$(python3 -c 'import json;print(json.load(open("add.json"))["voice_id"])')" >> $GITHUB_ENV
       - name: Generate speech
         run: |
-          python3 -c 'import json;print(json.dumps({"text":open("voiceclone/script.txt").read().strip()}))' > body.json
-          curl -sf --max-time 5400 -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+          python3 -c 'import json;print(json.dumps({"text":open("voiceclone/script.txt").read().strip(),"model_id":"voxcpm2"}))' > body.json
+          curl -s --fail-with-body --max-time 5400 -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
             -d @body.json -o cloned_voice.mp3 \
             "http://127.0.0.1:3900/elevenlabs/v1/text-to-speech/$VID?output_format=mp3_44100_128"
           ls -la cloned_voice.mp3
