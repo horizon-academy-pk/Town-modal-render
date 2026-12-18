@@ -45,15 +45,14 @@ jobs:
             -F name=narrator -F files=@ref_clean.wav -F 'labels={"language":"en"}' \
             http://127.0.0.1:3900/elevenlabs/v1/voices/add | tee add.json
           echo "VID=$(python3 -c 'import json;print(json.load(open("add.json"))["voice_id"])')" >> $GITHUB_ENV
-      - name: Generate speech
+      - name: Generate speech (line by line, styles + pauses)
+        env:
+          GAP: "0.25"
+          CHAPTER_GAP: "0.7"
         run: |
-          python3 -c 'import json;print(json.dumps({"text":open("voiceclone/script.txt").read().strip(),"model_id":"voxcpm2"}))' > body.json
-          curl -s --fail-with-body --max-time 5400 -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-            -d @body.json -o raw.mp3 \
-            "http://127.0.0.1:3900/elevenlabs/v1/text-to-speech/$VID?output_format=mp3_44100_128"
-          # slower pace (pitch kept) + clean + loudness
-          ffmpeg -v error -y -i raw.mp3 -af "atempo=${SPEED:-0.88},highpass=f=90,lowpass=f=12000,afftdn=nr=24:nf=-38:tn=1,afftdn=nr=12:nf=-45,agate=threshold=0.03:ratio=6:range=0.05:attack=3:release=120,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
-          ls -la cloned_voice.mp3
+          python3 voiceclone/render_lines.py
+          ffmpeg -v error -y -i raw.wav -af "atempo=${SPEED:-0.93},highpass=f=90,lowpass=f=12000,afftdn=nr=24:nf=-38:tn=1,afftdn=nr=12:nf=-45,agate=threshold=0.03:ratio=6:range=0.05:attack=3:release=120,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
+          ffprobe -v error -show_entries format=duration -of csv=p=0 cloned_voice.mp3
       - if: always()
         run: docker stop omnivoice || true; sudo chmod -R 777 vsdata || true
       - if: always()
