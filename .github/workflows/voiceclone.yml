@@ -82,12 +82,12 @@ jobs:
       - name: Stitch + master
         env:
           MODE: merge
-          GAP: "0.25"
-          CHAPTER_GAP: "0.7"
+          GAP: "0.04"
+          CHAPTER_GAP: "0.15"
         run: |
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           python3 voiceclone/render_lines.py
-          ffmpeg -v error -y -i raw.wav -af "highpass=f=70,afftdn=nr=6:nf=-50,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
+          ffmpeg -v error -y -i raw.wav -af "highpass=f=80,lowpass=f=12000,afftdn=nr=14:nf=-40:tn=1,anlmdn=s=4,agate=threshold=0.015:ratio=3:release=120,silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-42dB,atempo=1.08,loudnorm=I=-15:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
           ffprobe -v error -show_entries format=duration -of csv=p=0 cloned_voice.mp3
       - uses: actions/upload-artifact@v4
         with:
