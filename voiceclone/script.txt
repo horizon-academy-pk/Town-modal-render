@@ -1,9 +1,27 @@
-excited, fast | I skipped ten seconds of my math class. When I opened my eyes, the entire school was empty.
-storytelling, playful, fast | In our town, everyone gets a remote that lets them skip boring moments. I'd used mine to skip homework, lectures, and even Dad's terrible jokes. But this time, something was different.
-nervous, fast | My classroom was empty. The cafeteria was closed. And my phone had seventeen missed calls from Sam.
-confused, shocked | Then I noticed something on the wall. A poster congratulating Sam for winning the school talent show. But the talent show wasn't supposed to happen until tonight.
-urgent, fast | I ran to the security office and checked the recordings. There I was, walking through the hallway. Eating lunch. Talking to my friends. Even sitting in the audience during Sam's performance. But I couldn't remember any of it.
-dramatic, tense | Then I looked at my remote. I'd accidentally switched it from seconds to hours. The remote didn't skip time. It skipped my memories.
-sad, soft | I found Sam sitting outside the school, holding his trophy. He looked at me and said, "Did you like my performance?" I didn't know what to say.
-regretful | He'd practiced for months, and I'd promised to watch him. Technically, I was there. But I'd missed everything.
-warm, hopeful | I handed my remote to the school office. Then I asked Sam to perform one more time. Just for me. He smiled, stood on a bench, and started singing. For the first time, I didn't want to skip a single second.
+excited, fast | I skipped ten seconds of my math class.
+shocked | But when I opened my eyes, the entire school was empty. Even stranger, my teacher had disappeared.
+---
+storytelling, playful | In our town, everyone gets a special remote that lets them skip boring moments. Just press a button, and the boring part is over.
+playful, laughing | I used mine to skip homework, lectures, and even Dad's terrible jokes.
+suspenseful | But this time, something had gone terribly wrong.
+---
+nervous, fast | My classroom was empty. The lights were off. The cafeteria was closed. I shouted for my friends, but nobody answered.
+worried | Then I checked my phone. Seventeen missed calls from Sam. I tried calling him back, but his phone was switched off.
+---
+curious | As I walked down the hallway, I noticed a new poster on the wall. Congratulations to Sam, winner of the school talent show.
+confused, shocked | Wait a second. The talent show wasn't supposed to happen until tonight.
+---
+urgent, fast | I ran to the security office and checked the camera recordings. What I saw made absolutely no sense.
+confused | There I was, walking through the hallway. Eating lunch. Laughing with my friends. And even clapping during Sam's performance.
+whisper, tense | I had apparently spent the entire day at school. But I couldn't remember a single moment.
+---
+tense, slow | Then I looked at my remote. There was a tiny letter beside the number ten. It wasn't S. It was H.
+horrified | I'd accidentally switched it from seconds to hours. And then I realized the terrifying truth.
+dramatic | The remote didn't skip time. It skipped my memories.
+---
+sad, soft | I finally found Sam sitting outside the school, holding his golden trophy. He smiled and asked, "What did you think of my performance?"
+regretful | I froze. He'd practiced every afternoon for three months. I'd promised him that I would be there. Technically, I was. But I'd missed everything.
+---
+determined, warm | I apologized and told him the truth. The next morning, I handed my remote to the school office. Then I asked Sam to perform one more time. Just for me.
+warm, hopeful | He climbed onto a bench, took a deep breath, and started singing. This time, I watched every moment.
+emotional, reflective | Because sometimes, the moments we want to skip are the memories we'll wish we could get back.
