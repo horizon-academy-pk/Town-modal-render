@@ -58,8 +58,8 @@ if MODE == "shard":
                 print("retry", i, e, flush=True)
                 if attempt: raise
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", mp3, "-af",
-                        "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,"
-                        "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse",
+                        "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,"
+                        "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse",
                         "-ac", "1", "-ar", "44100", "-c:a", "pcm_s16le", f"parts/l{i:03d}.wav"], check=True)
         os.remove(mp3)
         print(f"line {i}: [{style}] {text[:60]}", flush=True)
