@@ -2,20 +2,32 @@ name: VoiceStudio voice clone
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/voiceclone.yml", "voiceclone/script.txt", "voiceclone/ref.wav"]
+    paths: [".github/workflows/voiceclone.yml", "voiceclone/script.txt", "voiceclone/ref.wav", "voiceclone/render_lines.py"]
+env:
+  SHARDS: "8"
 jobs:
   clone:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
-      - name: Clean reference (remove background music/noise with Demucs)
+      - name: Restore cleaned reference
+        id: refc
+        uses: actions/cache@v4
+        with:
+          path: ref_clean.wav
+          key: refclean-${{ hashFiles('voiceclone/ref.wav') }}
+      - name: Clean reference (Demucs, only when ref.wav changes)
+        if: steps.refc.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q demucs soundfile
           python3 -m demucs --two-stems=vocals -n htdemucs -o sep voiceclone/ref.wav
           ffmpeg -v error -y -i sep/htdemucs/ref/vocals.wav -af "highpass=f=60" -ac 1 -ar 24000 ref_clean.wav
-          ls -la ref_clean.wav
       - name: Restore model cache
         uses: actions/cache@v4
         with:
@@ -23,19 +35,19 @@ jobs:
           key: voicestudio-voxcpm2-v1
       - name: Start VoiceStudio (CPU)
         run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           echo "KEY=$(openssl rand -hex 32)" >> $GITHUB_ENV
           mkdir -p vsdata && sudo chmod -R 777 vsdata
-          docker pull ghcr.io/debpalash/voicestudio:stable
+          docker pull -q ghcr.io/debpalash/voicestudio:stable
       - run: |
           docker run -d --name omnivoice -p 127.0.0.1:3900:3900 \
             -e OMNIVOICE_API_KEY=$KEY -e OMNIVOICE_DATA_DIR=/app/omnivoice_data -v $PWD/vsdata:/app/omnivoice_data \
             ghcr.io/debpalash/voicestudio:stable
           for i in $(seq 1 180); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3900/health || true)
-            [ "$code" = "200" ] && echo ready && break; sleep 10
+            [ "$code" = "200" ] && echo ready && break; sleep 5
           done
-          curl -s http://127.0.0.1:3900/health; echo
-      - name: Install VoxCPM2 engine (Apache-2.0, commercial OK)
+      - name: Install VoxCPM2 engine
         run: |
           docker cp voiceclone/install_engine.py omnivoice:/tmp/install_engine.py
           docker exec omnivoice python3 /tmp/install_engine.py voxcpm2
@@ -45,22 +57,39 @@ jobs:
             -F name=narrator -F files=@ref_clean.wav -F 'labels={"language":"en"}' \
             http://127.0.0.1:3900/elevenlabs/v1/voices/add | tee add.json
           echo "VID=$(python3 -c 'import json;print(json.load(open("add.json"))["voice_id"])')" >> $GITHUB_ENV
-      - name: Generate speech (line by line, styles + pauses)
+      - name: Generate this shard's lines
         env:
+          MODE: shard
+          SHARD: ${{ matrix.shard }}
+        run: python3 voiceclone/render_lines.py
+      - if: always()
+        run: docker logs omnivoice 2>&1 | tail -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.shard }}
+          path: parts/*.wav
+          if-no-files-found: ignore
+  merge:
+    needs: clone
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+          merge-multiple: true
+      - name: Stitch + master
+        env:
+          MODE: merge
           GAP: "0.25"
           CHAPTER_GAP: "0.7"
         run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           python3 voiceclone/render_lines.py
           ffmpeg -v error -y -i raw.wav -af "highpass=f=70,afftdn=nr=6:nf=-50,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
           ffprobe -v error -show_entries format=duration -of csv=p=0 cloned_voice.mp3
-      - if: always()
-        run: docker stop omnivoice || true; sudo chmod -R 777 vsdata || true
-      - if: always()
-        run: docker logs omnivoice 2>&1 | tail -80
       - uses: actions/upload-artifact@v4
         with:
           name: cloned_voice
-          path: |
-            cloned_voice.mp3
-            raw.wav
-            ref_clean.wav
+          path: cloned_voice.mp3
