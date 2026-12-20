@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
@@ -38,7 +38,7 @@ jobs:
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           echo "KEY=$(openssl rand -hex 32)" >> $GITHUB_ENV
           mkdir -p vsdata && sudo chmod -R 777 vsdata
-          docker pull -q ghcr.io/debpalash/voicestudio:stable
+          for i in 1 2 3 4 5; do docker pull -q ghcr.io/debpalash/voicestudio:stable && break; echo "pull retry $i"; sleep 15; done
       - run: |
           docker run -d --name omnivoice -p 127.0.0.1:3900:3900 \
             -e OMNIVOICE_API_KEY=$KEY -e OMNIVOICE_DATA_DIR=/app/omnivoice_data -v $PWD/vsdata:/app/omnivoice_data \
