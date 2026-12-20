@@ -87,7 +87,7 @@ jobs:
         run: |
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           python3 voiceclone/render_lines.py
-          ffmpeg -v error -y -i raw.wav -af "highpass=f=70,afftdn=nr=6:nf=-50,loudnorm=I=-16:TP=-1.5" -ar 44100 -b:a 192k cloned_voice.mp3
+          ffmpeg -v error -y -i raw.wav -af "highpass=f=60,aresample=44100:resampler=soxr,alimiter=limit=0.89,loudnorm=I=-16:TP=-2:LRA=11" -ar 44100 -b:a 256k cloned_voice.mp3
           ffprobe -v error -show_entries format=duration -of csv=p=0 cloned_voice.mp3
       - uses: actions/upload-artifact@v4
         with:
