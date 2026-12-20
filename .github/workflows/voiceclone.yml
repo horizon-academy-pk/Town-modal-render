@@ -21,13 +21,11 @@ jobs:
         with:
           path: ref_clean.wav
           key: refclean-${{ hashFiles('voiceclone/ref.wav') }}
-      - name: Clean reference (Demucs, only when ref.wav changes)
+      - name: Prepare reference (already clean, no Demucs)
         if: steps.refc.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -q demucs soundfile
-          python3 -m demucs --two-stems=vocals -n htdemucs -o sep voiceclone/ref.wav
-          ffmpeg -v error -y -i sep/htdemucs/ref/vocals.wav -af "highpass=f=60" -ac 1 -ar 24000 ref_clean.wav
+          ffmpeg -v error -y -i voiceclone/ref.wav -af "highpass=f=60,aresample=resampler=soxr" -ac 1 -ar 24000 ref_clean.wav
       - name: Restore model cache
         uses: actions/cache@v4
         with:
