@@ -1,0 +1,61 @@
+# Renders a private job on free runners. This repo holds no story, no asset and no script of it:
+# everything is read from the private repo with TOWN_TOKEN, logs stay silent, and the pieces that pass between
+# the jobs are encrypted because artifacts of a public repo can be downloaded by anyone.
+# Start: write a job id into RUN and push. The film and the logs go to the private repo's releases.
+name: render
+on:
+  push:
+    branches: [main]
+    paths: ['RUN']
+permissions: {contents: read}
+env:
+  TOKEN: ${{ secrets.TOWN_TOKEN || secrets.GH_TOKEN }}
+  SRC: horizon-academy-pk/Town-assets
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+      python: ${{ steps.p.outputs.python }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          test -n "$TOKEN" || { echo "::error::TOWN_TOKEN secret is missing"; exit 1; }
+          # a loose blob is harmless and proves that the token may write, before hours of rendering
+          GH_TOKEN=$TOKEN gh api -X POST "repos/$SRC/git/blobs" -f content=probe >/dev/null 2>&1 || { echo "::error::TOWN_TOKEN cannot write to the private repo (Contents: Read and write is needed)"; exit 1; }
+          bash ci/fetch.sh "$(cat RUN)" none
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          j = json.load(open('/tmp/job/plan.json'))
+          print('parts=' + json.dumps(list(range(int(j['parts'])))))
+          print('python=' + str(j.get('python', '3.11')))
+          P
+  part:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: {i: '${{ fromJson(needs.plan.outputs.parts) }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '${{ needs.plan.outputs.python }}'}
+      - run: bash ci/step.sh part ${{ matrix.i }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'p${{ matrix.i }}', path: /tmp/sealed, compression-level: 0, retention-days: 3}
+  film:
+    needs: [plan, part]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '${{ needs.plan.outputs.python }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'p*', path: /tmp/got, merge-multiple: true}
+      - run: bash ci/step.sh film ${{ needs.part.result }}
